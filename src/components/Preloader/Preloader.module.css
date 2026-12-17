@@ -1,15 +1,10 @@
-/* Panel plus torn edge. The edge sits just below the screen until the sheet lifts. */
+/* Covers the screen, down to the bottom edge phones reach when their toolbar hides */
 .sheet {
   position: fixed;
   inset: 0 0 auto;
   z-index: 100;
-  overflow-x: clip;
-  will-change: transform;
-}
-
-.panel {
-  position: relative;
   height: 100lvh;
+  overflow: hidden;
   background: var(--rainforest);
 }
 
@@ -39,21 +34,12 @@
   fill: var(--cream);
 }
 
-.edge {
-  width: max(100%, 1440px);
-  max-width: none;
-  margin-top: -1px;
+/* Once the wind blows, the canvas draws the green and the logo too */
+.sweeping {
+  background: none;
+  pointer-events: none;
 }
 
-.tear {
-  fill: var(--rainforest);
-}
-
-.fibre {
-  fill: #fffdf8;
-}
-
-.shadow {
-  fill: var(--charcoal);
-  opacity: 0.12;
+.sweeping .logo {
+  visibility: hidden;
 }

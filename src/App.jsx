@@ -9,14 +9,11 @@ export default function App() {
   const [loading, setLoading] = useState(introPending)
   useSmoothScroll(!loading)
 
-  const handleDone = useCallback(() => {
-    finishIntro()
-    setLoading(false)
-  }, [])
+  const handleDone = useCallback(() => setLoading(false), [])
 
   return (
     <>
-      {loading && <Preloader onDone={handleDone} />}
+      {loading && <Preloader onReveal={finishIntro} onDone={handleDone} />}
       <main>
         <Opening />
       </main>
