@@ -1,0 +1,40 @@
+/* Brand colours and fonts, from brand_guidelines.pdf (pages 15 and 16). */
+
+@font-face {
+  font-family: 'Creato Display';
+  src: url('/fonts/CreatoDisplay-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Creato Display';
+  src: url('/fonts/CreatoDisplay-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Creato Display';
+  src: url('/fonts/CreatoDisplay-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  /* Usage ratio: 70% cream, 20% green, 10% terracotta */
+  --cream: #f5f0e6;
+  --rainforest: #1e5a3d;
+  --terracotta: #b97833;
+
+  --forest: #123b2a;
+  --turmeric: #d9a441;
+  --charcoal: #2c241e;
+
+  --font: 'Creato Display', system-ui, sans-serif;
+  --weight-body: 400;
+  --weight-subhead: 500;
+  --weight-header: 700;
+
+  --page-padding: clamp(20px, 5vw, 64px);
+}

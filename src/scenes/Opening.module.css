@@ -1,0 +1,14 @@
+.scene {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: var(--page-padding);
+}
+
+.heading {
+  width: min(62vw, 340px);
+}
+
+.logo {
+  width: 100%;
+}
