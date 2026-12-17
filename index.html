@@ -7,6 +7,17 @@
     <meta name="theme-color" content="#F5F0E6" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/CreatoDisplay-Regular.otf" as="font" type="font/otf" crossorigin />
+    <!-- Preloader: green from the very first paint. Plays on every load, and is skipped
+         for reduced motion. -->
+    <style>
+      .intro-pending { overflow: hidden; }
+      .intro-pending:has(#root:empty) { background: #1e5a3d; }
+    </style>
+    <script>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('intro-pending')
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

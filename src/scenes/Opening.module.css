@@ -6,7 +6,7 @@
 }
 
 .heading {
-  width: min(62vw, 340px);
+  width: var(--logo-width);
 }
 
 .logo {

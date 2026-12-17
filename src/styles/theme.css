@@ -37,4 +37,7 @@
   --weight-header: 700;
 
   --page-padding: clamp(20px, 5vw, 64px);
+
+  /* Shared by the preloader and the opening scene so the two logos line up */
+  --logo-width: min(68vw, 374px);
 }
