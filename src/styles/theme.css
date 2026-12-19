@@ -24,6 +24,7 @@
 :root {
   /* Usage ratio: 70% cream, 20% green, 10% terracotta */
   --cream: #f5f0e6;
+  --cream-heavy: #eadfc8; /* deeper cream, behind the opening picture */
   --rainforest: #1e5a3d;
   --terracotta: #b97833;
 

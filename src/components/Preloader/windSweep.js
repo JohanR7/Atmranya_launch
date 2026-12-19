@@ -1,8 +1,10 @@
+import { clamp01, lerp } from '../../lib/math'
 import { seededRandom } from '../../lib/random'
-import { clamp01, fillLeaf, leafLines, lerp, randomShape, strokeLine } from './leafSketch'
-import { LEAVES, NAME, POT_AND_STEM, TAGLINE, VIEW_BOX } from './logoPaths'
+import { colour, loose } from './leafArt'
+import { drawPiece as drawSketched, GREEN } from './leafRain'
+import { LEAVES, NAME, POT_AND_STEM, VIEW_BOX } from './logoPaths'
 
-// A gust from the top right. It picks up every sketched leaf and piece of the logo as it
+// A gust from the top right. It plucks every sketched leaf, stem and piece of the logo as it
 // reaches them, and carries the green away behind a wave of leaves.
 //
 // Takes over the leaf canvas: the first frame looks exactly like the finished drawing, so
@@ -21,7 +23,6 @@ const LEAD = 0.2 // how far ahead of the edge leaves are lifted
 const LOGO_LEAD = 0.34 // the logo goes a little sooner, so the letters are seen flying
 const CATCH = 0.2 // how long something takes to get up to the speed of the wind
 
-const GREEN = '#1e5a3d'
 const CREAM = '#f5f0e6'
 const TERRACOTTA = '#b97833'
 
@@ -38,9 +39,8 @@ const PAINTS = {
 const BACKS = ['forest', 'forest', 'forest', 'moss', 'moss', 'moss', 'olive', 'olive', 'gold', 'gold', 'clay']
 const FRONTS = ['sketch', 'sketch', 'sketch', 'forest', 'moss']
 
-const SPARE_SHAPES = 5
-const SPARE_LENGTH = 150
-const PAGE = 2048 // px, size of the canvases the leaf pictures are kept on
+const EDGE_ON = 0.06 // a leaf turned this thin would only be a dotted line, so it isn't drawn
+const SPARE_LENGTH = 165 // px, the loose leaves with their stalks
 
 const SLOPE = Math.tan((ANGLE * Math.PI) / 180)
 const ACROSS = Math.cos((ANGLE * Math.PI) / 180) ** 2 // share of the wind that goes sideways
@@ -50,69 +50,21 @@ const wave = (y) => 0.075 * Math.sin(y * 4.2 + 2.6) + 0.02 * Math.sin(y * 13)
 
 // --- Pictures of leaves ---------------------------------------------------------------
 
-// Packs many small pictures onto a few large canvases.
-function createAlbum(ratio) {
-  let page
-  let x = 0
-  let y = 0
-  let rowHeight = 0
-
-  // `paint` draws in the leaf's own coordinates; the box says which part to keep.
-  return function add([left, top, right, bottom], paint) {
-    const width = Math.ceil((right - left) * ratio)
-    const height = Math.ceil((bottom - top) * ratio)
-    if (x + width > PAGE) {
-      x = 0
-      y += rowHeight + 2
-      rowHeight = 0
-    }
-    if (!page || y + height > PAGE) {
-      const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = PAGE
-      page = canvas.getContext('2d')
-      page.lineCap = 'round'
-      x = y = rowHeight = 0
-    }
-    page.save()
-    page.beginPath()
-    page.rect(x, y, width, height)
-    page.clip()
-    page.setTransform(ratio, 0, 0, ratio, x - left * ratio, y - top * ratio)
-    paint(page)
-    page.restore()
-    const picture = { image: page.canvas, x, y, width, height }
-    x += width + 2
-    rowHeight = Math.max(rowHeight, height)
-    return picture
-  }
-}
-
-function paintLeaf(context, leaf, fill) {
-  fillLeaf(context, leaf, fill)
-  for (const line of leaf.lines) strokeLine(context, line, 0, line.points.length - 1, true)
-}
-
-function boxAround(leaf) {
-  const points = leaf.lines.flatMap((line) => line.points)
-  const xs = points.map(([x]) => x)
-  const ys = points.map(([, y]) => y)
-  return [Math.min(...xs) - 3, Math.min(...ys) - 3, Math.max(...xs) + 3, Math.max(...ys) + 3]
-}
-
 // Out of focus: the picture is repeatedly mixed with a shifted copy of itself, in four
 // directions. Works in every browser, which canvas blur doesn't.
-function blurred({ image, x, y, width, height, area }) {
+function blurred({ picture, box }) {
   const pad = 18
-  const [left, top, right, bottom] = area
+  const [left, top, wide, high] = box
   const newLayer = () => {
     const canvas = document.createElement('canvas')
-    canvas.width = Math.ceil((right - left + pad * 2) / 2)
-    canvas.height = Math.ceil((bottom - top + pad * 2) / 2)
+    canvas.width = Math.ceil((wide + pad * 2) / 2)
+    canvas.height = Math.ceil((high + pad * 2) / 2)
     return canvas.getContext('2d')
   }
   let from = newLayer()
   let to = newLayer()
-  from.drawImage(image, x, y, width, height, pad / 2, pad / 2, (right - left) / 2, (bottom - top) / 2)
+  const { image, x, y, width, height } = picture
+  from.drawImage(image, x, y, width, height, pad / 2, pad / 2, wide / 2, high / 2)
   for (const distance of [2, 1]) {
     for (const [dx, dy] of [[1, 0], [0, 1], [0.7, 0.7], [0.7, -0.7]]) {
       to.globalCompositeOperation = 'copy'
@@ -125,20 +77,33 @@ function blurred({ image, x, y, width, height, area }) {
   }
   const { canvas } = from
   return {
-    image: canvas,
-    x: 0,
-    y: 0,
-    width: canvas.width,
-    height: canvas.height,
-    area: [left - pad, top - pad, left - pad + canvas.width * 2, top - pad + canvas.height * 2],
+    picture: { image: canvas, x: 0, y: 0, width: canvas.width, height: canvas.height },
+    box: [left - pad, top - pad, canvas.width * 2, canvas.height * 2],
   }
 }
 
-function spareLeaf(shape, length, color, random) {
-  const layer = { veins: 5, weight: 1.6, color }
-  const leaf = { x: -length / 2, y: 0, cos: 1, sin: 0, length, ...shape, layer }
-  leaf.lines = leafLines(leaf, 0, [], random)
-  return leaf
+// The loose leaves laid out alike: the middle at 0, 0, pointing right, SPARE_LENGTH long.
+// Returns canvases to copy them from, in these two colours.
+function layOut(sheet, ratio, fill, pencil) {
+  const density = Math.min(1, (SPARE_LENGTH * ratio) / 480)
+  const pictures = colour(sheet, loose, density, fill, pencil)
+  return loose.map(({ at, leaf: [baseX, baseY, tipX, tipY] }, i) => {
+    const size = SPARE_LENGTH / Math.hypot(tipX - baseX, tipY - baseY)
+    const turn = -Math.atan2(tipY - baseY, tipX - baseX)
+    const { image, x, y, width, height } = pictures[i]
+    const reach = Math.hypot(at[2], at[3]) * size
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = Math.ceil(reach * ratio)
+    const context = canvas.getContext('2d')
+    context.translate(canvas.width / 2, canvas.height / 2)
+    context.rotate(turn)
+    context.scale(size * ratio, size * ratio)
+    context.drawImage(image, x, y, width, height, -at[2] / 2, -at[3] / 2, at[2], at[3])
+    return {
+      picture: { image: canvas, x: 0, y: 0, width: canvas.width, height: canvas.height },
+      box: [-reach / 2, -reach / 2, reach, reach],
+    }
+  })
 }
 
 // --- Pieces of the logo ---------------------------------------------------------------
@@ -150,41 +115,27 @@ function boundsOf(d) {
   return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
 }
 
-// The tagline is one path. Split it into letters, keeping the hole of an O with its O.
-function splitLetters(d) {
-  const letters = []
-  for (const part of d.match(/M[^M]+/g)) {
-    const { left, right } = boundsOf(part)
-    const letter = letters.find((other) => left < other.right && right > other.left)
-    if (letter) {
-      letter.d += part
-      letter.left = Math.min(letter.left, left)
-      letter.right = Math.max(letter.right, right)
-    } else letters.push({ d: part, left, right })
-  }
-  return letters.map((letter) => letter.d)
-}
-
 const LOGO_PIECES = [
   { d: POT_AND_STEM, color: TERRACOTTA },
   ...LEAVES.map(({ d }) => ({ d, color: TERRACOTTA })),
   ...NAME.map((d) => ({ d, color: CREAM })),
-  ...splitLetters(TAGLINE).map((d) => ({ d, color: CREAM })),
 ]
 
 // --- The gust -------------------------------------------------------------------------
 
-export function createWindSweep(canvas, logo, sketched) {
+// `sketched` are the pieces from leafRain. Without the `sheet` of drawings there are no leaves:
+// the wind then only takes the logo and the green.
+export function createWindSweep(canvas, logo, sketched, sheet) {
   const context = canvas.getContext('2d')
   const random = seededRandom(23)
   const between = (min, max) => lerp(min, max, random())
   const oneOf = (list) => list[Math.floor(random() * list.length)]
+  const pickShape = () => Math.floor(random() * loose.length)
 
   const box = canvas.getBoundingClientRect()
   const { width, height } = box
   const ratio = canvas.width / width
   const scale = lerp(0.62, 1, clamp01((width - 380) / 900))
-  const addPicture = createAlbum(ratio)
   const crest = (y) => wave(y) * lerp(1, 1.7, clamp01(height / width - 0.7)) // deeper on tall screens
 
   // The edge is square to the wind, so it leans: its top is ahead of its bottom.
@@ -250,17 +201,18 @@ export function createWindSweep(canvas, logo, sketched) {
     }
   })
 
-  const leaves = [...sketched].reverse().map((leaf) => {
-    const near = clamp01((leaf.length / scale - 32) / 92)
-    const x = leaf.x + (leaf.cos * leaf.length) / 2
-    const y = leaf.y + (leaf.sin * leaf.length) / 2
-    const angle = Math.atan2(leaf.sin, leaf.cos)
+  // Single leaves show a coloured back when they turn over. Stems and clumps stay as drawn.
+  const leaves = [...sketched].reverse().map((piece) => {
+    const near = clamp01((piece.extent / scale - 32) / 92)
+    const flight = [between(0.95, 1.35) + near * 0.3, between(-0.1, 0.5) + near * 0.6, between(-0.1, 0.4)]
     return {
-      ...lifted(x, y, LEAD, between(0.95, 1.35) + near * 0.3, between(-0.1, 0.5) + near * 0.6, between(-0.1, 0.4)),
-      angle,
-      backSize: leaf.length / SPARE_LENGTH,
-      backPick: [Math.floor(random() * SPARE_SHAPES), oneOf(BACKS)],
-      leaf,
+      ...lifted(piece.x, piece.y, LEAD, ...flight),
+      piece,
+      ...(piece.leaf && {
+        angle: piece.leaf.angle,
+        backSize: (piece.leaf.length / SPARE_LENGTH) * 1.1,
+        backPick: [pickShape(), oneOf(BACKS)],
+      }),
     }
   })
 
@@ -277,8 +229,8 @@ export function createWindSweep(canvas, logo, sketched) {
       angle: random() * Math.PI * 2,
       frontSize: size,
       backSize: size,
-      frontPick: [Math.floor(random() * SPARE_SHAPES), oneOf(fronts)],
-      backPick: [Math.floor(random() * SPARE_SHAPES), oneOf(BACKS)],
+      frontPick: [pickShape(), oneOf(fronts)],
+      backPick: [pickShape(), oneOf(BACKS)],
       ...tumble(3, 8),
       turned: random() * 6,
     }
@@ -291,7 +243,7 @@ export function createWindSweep(canvas, logo, sketched) {
   const sized = (min, max) => between(min, max) * scale
   const riders = [
     ...spread(Math.round(rows * 5), (y) => rider(y, between(-0.05, 0.12), sized(0.6, 1), between(-0.1, 0.1))),
-    ...spread(Math.round(rows * 5), (y) => rider(y, between(-0.05, 0.05), sized(0.9, 1.5), 0)),
+    ...spread(Math.round(rows * 7), (y) => rider(y, between(-0.05, 0.05), sized(1, 1.6), 0)),
     // Stragglers
     ...spread(Math.round(rows * 2.5), (y) => rider(y, between(0.08, 0.4), sized(0.35, 0.9), between(0, 0.25))),
   ]
@@ -307,26 +259,16 @@ export function createWindSweep(canvas, logo, sketched) {
   const spares = {}
   const softSpares = {}
   const softKeys = new Set(closest.flatMap((leaf) => [leaf.frontPick.join(''), leaf.backPick.join('')]))
-  const shapes = Array.from({ length: SPARE_SHAPES }, () => randomShape(random))
   const jobs = []
-  for (const [name, [fill, pencil]] of Object.entries(PAINTS)) {
-    shapes.forEach((shape, i) => {
-      const key = `${i}${name}`
+  if (sheet) {
+    for (const [name, [fill, pencil]] of Object.entries(PAINTS)) {
       jobs.push(() => {
-        const leaf = spareLeaf(shape, SPARE_LENGTH, pencil, random)
-        const area = boxAround(leaf)
-        spares[key] = { ...addPicture(area, (page) => paintLeaf(page, leaf, fill)), area }
-        if (softKeys.has(key)) softSpares[key] = blurred(spares[key])
+        layOut(sheet, ratio, fill, pencil).forEach((leaf, i) => {
+          spares[`${i}${name}`] = leaf
+        })
       })
-    })
-  }
-  for (const item of leaves) {
-    jobs.push(() => {
-      // Whole pixels, so the leaf at rest is as crisp as the sketch it replaces
-      const area = boxAround(item.leaf).map((n) => Math.round(n * ratio) / ratio)
-      item.picture = addPicture(area, (page) => paintLeaf(page, item.leaf, GREEN))
-      item.area = [area[0] - item.x, area[1] - item.y, area[2] - item.x, area[3] - item.y]
-    })
+    }
+    for (const key of softKeys) jobs.push(() => (softSpares[key] = blurred(spares[key])))
   }
 
   let ready = 0
@@ -336,11 +278,6 @@ export function createWindSweep(canvas, logo, sketched) {
   }
 
   // --- Drawing
-
-  function drawPicture(picture, [left, top, right, bottom]) {
-    const { image, x, y } = picture
-    context.drawImage(image, x, y, picture.width, picture.height, left, top, right - left, bottom - top)
-  }
 
   // Where something is and how it's turned, `t` seconds into the gust. False when off screen.
   const now = { x: 0, y: 0, size: 1, a: 1, b: 0, c: 0, d: 1, back: false }
@@ -386,16 +323,17 @@ export function createWindSweep(canvas, logo, sketched) {
 
   function drawLeaf(item, t) {
     if (!locate(item, t)) return
+    if (Math.abs(now.a * now.d - now.b * now.c) < EDGE_ON) return
     const spare = (pick) => (item.soft ? softSpares : spares)[pick.join('')]
-    if (!now.back && item.picture) {
+    if (item.piece && !(now.back && item.piece.leaf)) {
       place(now.size)
-      drawPicture(item.picture, item.area)
+      drawSketched(context, item.piece)
       return
     }
-    const picture = spare(now.back ? item.backPick : item.frontPick)
+    const { picture, box } = spare(now.back ? item.backPick : item.frontPick)
     place(now.size * (now.back ? item.backSize : item.frontSize))
     context.rotate(item.angle)
-    drawPicture(picture, picture.area)
+    context.drawImage(picture.image, picture.x, picture.y, picture.width, picture.height, ...box)
   }
 
   function drawPiece(item, t) {
@@ -423,9 +361,10 @@ export function createWindSweep(canvas, logo, sketched) {
     if (edgeAt(t) > -0.2) drawGreen(t)
     for (const leaf of leaves) drawLeaf(leaf, t)
     for (const piece of pieces) drawPiece(piece, t)
+    if (!sheet) return
     for (const leaf of riders) drawLeaf(leaf, t)
     for (const leaf of closest) drawLeaf(leaf, t)
   }
 
-  return { prepare, draw }
+  return { prepare, draw, edgeX }
 }

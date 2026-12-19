@@ -1,0 +1,83 @@
+.form {
+  width: min(100%, 440px);
+  display: grid;
+  gap: 10px;
+  text-align: center;
+}
+
+.label {
+  font-weight: var(--weight-subhead);
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border: 1.5px solid var(--charcoal);
+  border-radius: 999px;
+  background: var(--cream);
+}
+
+.row:focus-within {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 2px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  outline: none;
+}
+
+.input::placeholder {
+  color: color-mix(in srgb, var(--charcoal) 55%, transparent);
+}
+
+.button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--terracotta);
+  color: var(--cream);
+  font: inherit;
+  font-weight: var(--weight-subhead);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.button:hover {
+  background: color-mix(in srgb, var(--terracotta) 85%, var(--charcoal));
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.note {
+  font-size: 0.85rem;
+  color: color-mix(in srgb, var(--charcoal) 75%, transparent);
+}
+
+.done {
+  width: min(100%, 440px);
+  padding: 14px 20px;
+  border-radius: 999px;
+  background: var(--cream);
+  text-align: center;
+  font-weight: var(--weight-subhead);
+}
+
+/* Off-screen field that only bots fill in */
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}

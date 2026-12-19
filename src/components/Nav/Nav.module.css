@@ -1,0 +1,60 @@
+.nav {
+  --nav-height: 72px;
+  --mark-height: 36px;
+
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: var(--nav-height);
+}
+
+@media (max-width: 640px) {
+  .nav {
+    --nav-height: 60px;
+    --mark-height: 30px;
+  }
+}
+
+/* Cream band that fades in once the page scrolls, so the logo reads over any section */
+.bar {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--cream) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid color-mix(in srgb, var(--charcoal) 10%, transparent);
+}
+
+.inner {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding-inline: var(--page-padding);
+}
+
+.logo {
+  display: block;
+  transition:
+    opacity 0.7s ease-out,
+    translate 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.logo svg {
+  height: calc(var(--mark-height) * 221 / 197);
+  width: auto;
+  overflow: visible;
+}
+
+/* Settles in behind the wind that clears the preloader */
+:global(.intro-pending) .logo {
+  opacity: 0;
+  translate: 18px -8px;
+}
+
+.mark {
+  fill: var(--terracotta);
+}
+
+.words {
+  fill: var(--rainforest);
+}

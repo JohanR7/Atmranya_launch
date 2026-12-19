@@ -1,0 +1,11 @@
+.mist {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mist canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
