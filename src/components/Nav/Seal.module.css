@@ -1,0 +1,49 @@
+/* Halfway between the top and the middle of the screen. Seal.jsx moves it from here. */
+.seal {
+  position: fixed;
+  top: 25svh;
+  left: 50%;
+  z-index: 51;
+  pointer-events: none;
+}
+
+.seal svg {
+  width: clamp(72px, 18.5svh, 168px);
+  height: auto;
+  transition:
+    opacity 0.9s ease-out 0.15s,
+    scale 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+}
+
+.paper,
+.ring {
+  transition: fill 0.3s ease;
+}
+
+/* Keeps the name readable over the mountains */
+.paper {
+  fill: var(--cream-heavy);
+}
+
+.ring {
+  fill: var(--rainforest);
+}
+
+.disc {
+  fill: var(--terracotta);
+}
+
+/* The inverse seal, on the green bar */
+.docked .paper {
+  fill: #1f3525;
+}
+
+.docked .ring {
+  fill: var(--cream);
+}
+
+/* Settles in behind the wind that clears the preloader, like the logo */
+:global(.intro-pending) .seal svg {
+  opacity: 0;
+  scale: 0.85;
+}

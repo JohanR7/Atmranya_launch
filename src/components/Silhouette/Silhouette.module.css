@@ -1,0 +1,10 @@
+/* The thin outline softens the corners, like brush marks */
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--charcoal);
+  stroke: var(--charcoal);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}

@@ -8,7 +8,7 @@ export default function Honey() {
       eyebrow="Wild honey"
       title="Gathered from the forest, the way it always has been"
       art={honeyArt}
-      artLabel="Engraved-style drawing: a honey gatherer climbs a tall tree on wooden pegs, holding smoke up to a wild hive, while a basket of comb is lowered on a rope to a helper and another person carries honey home."
+      artLabel="Silhouette drawing: under a spiral sun, a honey gatherer climbs a tall tree on wooden pegs, holding smoke up to a wild hive, while a basket of comb is lowered on a rope to a helper and a woman carries a pot of honey home on her head."
       products={['Natural honey', 'Tulsi honey', 'Ginger honey']}
     >
       <p>

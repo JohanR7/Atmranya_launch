@@ -1,4 +1,4 @@
-import Engraving from '../Engraving/Engraving'
+import Silhouette from '../Silhouette/Silhouette'
 import styles from './Story.module.css'
 
 // A drawing beside its story. `flip` puts the drawing on the right.
@@ -6,7 +6,7 @@ export default function Story({ id, eyebrow, title, art, artLabel, products, fli
   return (
     <section className={`${styles.story} ${flip ? styles.flip : ''}`} id={id} aria-labelledby={`${id}-title`}>
       <figure className={styles.figure}>
-        <Engraving art={art} label={artLabel} />
+        <Silhouette art={art} label={artLabel} />
       </figure>
       <div className={styles.text}>
         <p className={styles.eyebrow}>{eyebrow}</p>

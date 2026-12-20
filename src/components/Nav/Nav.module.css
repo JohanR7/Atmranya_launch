@@ -1,60 +1,94 @@
+/* Colours, sizes and timing from the WesternGhats store's navbar */
 .nav {
-  --nav-height: 72px;
-  --mark-height: 36px;
+  --nav-green: rgb(31 53 37 / 92%);
 
   position: fixed;
   inset: 0 0 auto;
   z-index: 50;
-  height: var(--nav-height);
+  transition:
+    background 0.3s ease,
+    box-shadow 0.3s ease,
+    backdrop-filter 0.3s ease;
 }
 
-@media (max-width: 640px) {
-  .nav {
-    --nav-height: 60px;
-    --mark-height: 30px;
-  }
-}
-
-/* Cream band that fades in once the page scrolls, so the logo reads over any section */
-.bar {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--cream) 88%, transparent);
+.scrolled {
+  background: var(--nav-green);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid color-mix(in srgb, var(--charcoal) 10%, transparent);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
 }
 
+/* Lines up with the sections below */
 .inner {
-  position: relative;
-  height: 100%;
   display: flex;
   align-items: center;
+  height: var(--nav-height);
+  max-width: var(--page-width);
+  margin-inline: auto;
   padding-inline: var(--page-padding);
 }
 
-.logo {
-  display: block;
+@media (max-width: 900px) {
+  .nav {
+    --nav-green: rgb(31 53 37 / 96%);
+  }
+}
+
+/* Where the seal lands: the middle of the bar, or its right end on phones, where the logo
+   leaves no room in the middle */
+.dock {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  height: calc(var(--nav-height) - 20px);
+  aspect-ratio: 1;
+  translate: -50%;
+}
+
+@media (max-width: 600px) {
+  .dock {
+    left: auto;
+    right: var(--page-padding);
+    translate: none;
+  }
+}
+
+.brand {
+  display: flex;
   transition:
     opacity 0.7s ease-out,
     translate 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.logo svg {
-  height: calc(var(--mark-height) * 221 / 197);
+.brand svg {
   width: auto;
+  height: 40px;
   overflow: visible;
 }
 
-/* Settles in behind the wind that clears the preloader */
-:global(.intro-pending) .logo {
-  opacity: 0;
-  translate: 18px -8px;
+.mark,
+.name {
+  transition: fill 0.3s ease;
 }
 
 .mark {
   fill: var(--terracotta);
 }
 
-.words {
+.name {
   fill: var(--rainforest);
+}
+
+/* Brighter on the green bar */
+.scrolled .mark {
+  fill: var(--turmeric);
+}
+
+.scrolled .name {
+  fill: var(--cream);
+}
+
+/* Settles in behind the wind that clears the preloader */
+:global(.intro-pending) .brand {
+  opacity: 0;
+  translate: 18px -8px;
 }

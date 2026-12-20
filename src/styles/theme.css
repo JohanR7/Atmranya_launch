@@ -37,8 +37,16 @@
   --weight-subhead: 500;
   --weight-header: 700;
 
+  --page-width: 1160px;
   --page-padding: clamp(20px, 5vw, 64px);
+  --nav-height: 76px;
 
   /* Shared by the preloader and the opening scene so the two logos line up */
   --logo-width: min(68vw, 374px);
+}
+
+@media (max-width: 900px) {
+  :root {
+    --nav-height: 68px;
+  }
 }

@@ -8,7 +8,7 @@ export default function Pickles() {
       eyebrow="Forest pickles"
       title="Made by hand, in the villages where the recipes began"
       art={pickleArt}
-      artLabel="Engraved-style drawing: in a forest village, one woman cuts wild mangoes beside a full basket while another stirs a large pot over a fire on three stones, with filled jars and bamboo nearby."
+      artLabel="Silhouette drawing: under a spiral sun, one woman cuts wild mangoes beside a full basket while another stirs a small pot over a fire, with pots of finished pickle on a table next to her, between a mango tree and tall bamboo."
       products={['Wild mango', 'Wild ginger', 'Wild bamboo']}
       flip
     >
