@@ -7,11 +7,12 @@ import sheetUrl from '../../assets/preloader/leaves.avif'
 //
 // Sizes and places in leaves.json are in px of the original drawings:
 //   branches: `base` is where the stem was cut and `angle` the way it grows from there;
-//     `parts` are the stem and the leaves; `points` (x, y, when) cover the branch in the
-//     order it grows, with `when` from 0 to 1000
+//     `parts` are the stem and the leaves, front to back; `points` (x, y, when) cover
+//     the branch in the order it grows, with `when` from 0 to 1000; `stem` is the same for
+//     the stem alone
 //   loose: single leaves
 //   each part or loose leaf: `at` is its box in the drawing, `from` its box in the picture,
-//     `leaf` the base and tip of a single leaf (null for stems and clumps)
+//     `leaf` the base and tip of a leaf (null for stems); on a branch also its `when`
 
 export const { branches, loose, cell: POINT_SPACING } = drawings
 

@@ -4,26 +4,33 @@ import { branches, colour, POINT_SPACING } from './leafArt'
 
 // Gold pencil branches around a clear V: its point sits below the logo and its arms run up
 // to the top corners, with the branches thinning out along them. The big ones are rooted at
-// the borders of the screen and grow first; smaller ones follow from behind them, further
-// in. Each grows upwards, from the cut end of its stem to the tips of its leaves.
+// the borders of the screen; smaller ones fill in behind them. They all grow together at
+// one pace, in from the borders, like plants in a time-lapse: the shoots push out, and their
+// leaves come out of them as narrow buds that swing open.
 
-export const RAIN_TIME = 3 // seconds until the last branch is finished
+export const RAIN_TIME = 3.6 // seconds until the last branch is finished
 export const GREEN = '#1e5a3d'
 const LOGO_MARGIN = 20 // px kept clear around the logo
+const TOP_MARGIN = 10 // px kept clear at the top, so no branch is cut off there
 const EDGE_FADE = 85 // px either side of the V's arms over which the branches thin out
 const SHARPNESS = 1.4 // px kept for every px shown, so turned drawings stay crisp
 const UP = -Math.PI / 2
+
+const SHOOT_TIME = 1.6 // seconds until the growth has got to the furthest leaves
+const OPEN_TIME = 1.15 // seconds a leaf takes to open
+const COVERED = 0.55 // how far a leaf has to open before a shoot comes out from behind it
+const YOUNG = 0.8 // size of a shoot when it starts, compared to the finished branch
+const STEM_REACH = 20 // px of the drawing around each point of a stem that it uncovers
+const BEND = 0.13 // radians a young shoot leans over before it straightens
 
 // Placed front to back, biggest first; each layer tucks in behind the ones before it.
 // `size` is px on screen per px of the drawing. `covered` is how much of a branch may be
 // hidden. `tries` is for a laptop-sized screen and scales with the area. Raise `covered` or
 // `tries` for more branches.
-// `starts` is when its lowest and its highest branch begin to grow, and `grows` how long
-// each takes, both in seconds. The last has to be done by RAIN_TIME.
 const LAYERS = [
-  { size: [0.56, 0.72], tries: 900, covered: 0.12, color: '#d9a441', starts: [0, 0.55], grows: 1.25 },
-  { size: [0.38, 0.48], tries: 1100, covered: 0.34, color: '#b8933f', starts: [0.85, 1.35], grows: 1 },
-  { size: [0.26, 0.34], tries: 1300, covered: 0.42, color: '#8a823f', starts: [1.6, 2.05], grows: 0.9 },
+  { size: [0.56, 0.72], tries: 900, covered: 0.12, color: '#d9a441' },
+  { size: [0.38, 0.48], tries: 1100, covered: 0.34, color: '#b8933f' },
+  { size: [0.26, 0.34], tries: 1300, covered: 0.42, color: '#8a823f' },
 ]
 
 // --- Where the branches go -----------------------------------------------------------
@@ -82,7 +89,7 @@ function pose(kind, x, y, angle, size, mirrored, layer) {
     for (let i = 0; i < points.length; i += 3 * step) list.push([...toScreen(points[i], points[i + 1]), points[i + 2] / 1000])
     return list
   }
-  return { kind, x, y, size, matrix, toScreen, pointsOnScreen, layer }
+  return { kind, x, y, angle, size, matrix, toScreen, pointsOnScreen, layer }
 }
 
 // A spot just outside the left, right or bottom border, and a way to grow in from there
@@ -97,6 +104,14 @@ function rootAtBorder({ width, height }, random) {
     y: height * lerp(0.12, 1.05, random()),
     angle: UP + (left ? lean : -lean),
   }
+}
+
+// Small branches on the left lean right and those on the right lean left, like the big ones
+// do, so none turn their back on the logo. A slight lean the other way is fine.
+function leanInwards(x, angle, width) {
+  const lean = angle - UP
+  const outwards = x < width / 2 ? -lean : lean
+  return outwards > 0.35 ? UP - lean : angle
 }
 
 function placeBranches(area, random) {
@@ -120,6 +135,7 @@ function placeBranches(area, random) {
     let inside = 0
     for (const [x, y] of points) {
       if (!isClearOfLogo(x, y, area)) return false
+      if (y < TOP_MARGIN) return false
       if (x < 0 || y < 0 || x > width || y > height) continue
       seen++
       if (grid.has(x, y)) hidden++
@@ -133,9 +149,11 @@ function placeBranches(area, random) {
     const before = placed.length
     for (let i = 0; i < tries; i++) {
       const atBorder = depth === 0 || random() < 0.25
-      const { x, y, angle } = atBorder
+      const root = atBorder
         ? rootAtBorder(area, random)
         : { x: random() * width, y: random() * height, angle: UP + (random() - 0.5) * 2 }
+      const { x, y } = root
+      const angle = depth ? leanInwards(x, root.angle, width) : root.angle
       const size = lerp(...layer.size, random()) * scale
       const kind = Math.floor(random() * branches.length)
       const mirrored = random() < 0.5
@@ -149,7 +167,6 @@ function placeBranches(area, random) {
       if (!fits(branch.pointsOnScreen(11), layer.covered, 0.15)) continue
       branch.points = branch.pointsOnScreen(1)
       if (!fits(branch.points, layer.covered)) continue
-      branch.visible = branch.points.filter(([px, py]) => !grid.has(px, py))
       for (const [px, py] of branch.points) grid.add(px, py, POINT_SPACING * size * 0.5)
       placed.push(branch)
     }
@@ -157,16 +174,76 @@ function placeBranches(area, random) {
   return placed
 }
 
-// Every branch, front to back, with the moment it starts growing: layer by layer, and in
-// each from the bottom of the screen up
+// Every branch, front to back, with the moment it starts growing and how long its shoot
+// takes. The growth comes in from the borders, at the same pace everywhere: a branch rooted
+// at a border starts right away, and one further in when the growth gets to its stem.
 function growBranches(area) {
+  const { width, height } = area
   const placed = placeBranches(area, seededRandom(11))
-  for (const branch of placed) {
-    const { starts, grows } = branch.layer
-    branch.start = lerp(...starts, clamp01(1 - branch.y / area.height))
-    branch.time = grows
-  }
+  const onScreen = ([x, y]) => x >= 0 && y >= 0 && x <= width && y <= height
+
+  // In px grown since the start: `from` is where a branch begins, `reach` its length.
+  // `lag` is how many seconds it waits for leaves in front of it to open.
+  let longest = 1
+  placed.forEach((branch, i) => {
+    const { x, y, kind, points } = branch
+    branch.reach = Math.max(...points.map(([px, py]) => Math.hypot(px - x, py - y)))
+    branch.lag = 0
+    if (onScreen([x, y])) {
+      const host = hostAt(x, y, placed.slice(0, i))
+      branch.from = host ? host.grown : Math.min(x, width - x, height - y)
+      if (host) branch.lag = host.lag
+    } else {
+      // Skip the part nobody sees, so all appear at once
+      branch.from = -Math.min(...points.filter(onScreen).map(([, , when]) => when * branch.reach))
+    }
+    const lastLeaf = Math.max(...branches[kind].parts.map(({ leaf }) => (leaf ? leaf[4] / 1000 : 0)))
+    branch.leafy = lastLeaf * branch.reach
+    longest = Math.max(longest, branch.from + branch.leafy)
+  })
+
+  const pace = longest / SHOOT_TIME // px a second
+  placed.forEach((branch, i) => {
+    branch.start = branch.from / pace + branch.lag
+    // The few that had to wait longest hurry, to be done in time
+    const hurry = Math.min(1, (RAIN_TIME * 0.98 - branch.start) / (branch.leafy / pace + OPEN_TIME))
+    branch.time = (branch.reach / pace) * hurry
+    branch.openTime = OPEN_TIME * hurry
+    branch.bend = i % 2 ? BEND : -BEND
+  })
   return placed
+}
+
+// What is in front of x, y, if anything, and when it gets there: after the shoot has
+// `grown` so many px, plus `lag` seconds if it's a leaf that has to open first
+function hostAt(x, y, inFront) {
+  let closest = 1 // 0 in the middle of a leaf or stem, 1 at its edge
+  let host = null
+  for (const { kind, size, from, lag, reach, toScreen } of inFront) {
+    for (const { leaf } of branches[kind].parts) {
+      if (!leaf) continue
+      const halfWidth = Math.hypot(leaf[2] - leaf[0], leaf[3] - leaf[1]) * size * 0.28
+      const off = toLine(x, y, toScreen(leaf[0], leaf[1]), toScreen(leaf[2], leaf[3])) / halfWidth
+      if (off >= closest) continue
+      closest = off
+      host = { grown: from + (leaf[4] / 1000) * reach, lag: lag + OPEN_TIME * COVERED }
+    }
+    const { stem } = branches[kind]
+    for (let i = 0; i < stem.length; i += 3) {
+      const [px, py] = toScreen(stem[i], stem[i + 1])
+      const off = Math.hypot(px - x, py - y) / (STEM_REACH * size)
+      if (off >= closest) continue
+      closest = off
+      host = { grown: from + (stem[i + 2] / 1000) * reach, lag }
+    }
+  }
+  return host
+}
+
+// How far x, y is from the line between two points
+function toLine(x, y, [ax, ay], [bx, by]) {
+  const t = clamp01(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))
+  return Math.hypot(x - lerp(ax, bx, t), y - lerp(ay, by, t))
 }
 
 // --- Pieces --------------------------------------------------------------------------
@@ -175,21 +252,22 @@ function growBranches(area) {
 // are separate so the wind can pluck them one by one.
 function cutPieces(sheet, placed, ratio) {
   const pieces = []
-  for (const [depth, layer] of LAYERS.entries()) {
+  for (const layer of LAYERS) {
     const inLayer = placed.filter((branch) => branch.layer === layer)
     if (!inLayer.length) continue
     const kinds = [...new Set(inLayer.map((branch) => branch.kind))]
     const parts = kinds.flatMap((kind) => branches[kind].parts)
     const density = Math.min(1, Math.max(...inLayer.map((branch) => branch.size)) * ratio * SHARPNESS)
     const pictures = colour(sheet, parts, density, GREEN, layer.color)
-    for (const { kind, matrix, toScreen, size } of inLayer) {
+    for (const branch of inLayer) {
+      const { kind, matrix, toScreen, size } = branch
       for (const part of branches[kind].parts) {
         const [left, top, width, height] = part.at
         const [x, y] = toScreen(left + width / 2, top + height / 2)
         const piece = {
+          branch,
           x,
           y,
-          depth,
           matrix,
           picture: pictures[parts.indexOf(part)],
           box: [-width / 2, -height / 2, width, height],
@@ -198,7 +276,13 @@ function cutPieces(sheet, placed, ratio) {
         if (part.leaf) {
           const [baseX, baseY] = toScreen(part.leaf[0], part.leaf[1])
           const [tipX, tipY] = toScreen(part.leaf[2], part.leaf[3])
-          piece.leaf = { angle: Math.atan2(tipY - baseY, tipX - baseX), length: Math.hypot(tipX - baseX, tipY - baseY) }
+          piece.leaf = {
+            baseX,
+            baseY,
+            when: part.leaf[4] / 1000, // when the shoot gets to it, from 0 to 1
+            angle: Math.atan2(tipY - baseY, tipX - baseX),
+            length: Math.hypot(tipX - baseX, tipY - baseY),
+          }
         }
         pieces.push(piece)
       }
@@ -215,7 +299,7 @@ export function drawPiece(context, { matrix, picture, box }) {
 
 // --- Canvas --------------------------------------------------------------------------
 
-// A soft round dab. Growing is done by dabbing the finished drawing into view.
+// A soft round dab. Shoots grow by dabbing the finished drawing of the stem into view.
 function createBrush() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 64
@@ -229,21 +313,121 @@ function createBrush() {
   return canvas
 }
 
+// The part of the screen a piece covers, in whole px: [left, top, right, bottom]
+function boundsOf({ x, y, matrix, box }) {
+  const halfWidth = (Math.abs(matrix[0]) * box[2] + Math.abs(matrix[2]) * box[3]) / 2
+  const halfHeight = (Math.abs(matrix[1]) * box[2] + Math.abs(matrix[3]) * box[3]) / 2
+  return [Math.floor(x - halfWidth), Math.floor(y - halfHeight), Math.ceil(x + halfWidth), Math.ceil(y + halfHeight)]
+}
+
+const easeOut = (t) => 1 - (1 - t) ** 2
+const easeInOut = (t) => t * t * (3 - 2 * t)
+
+// The stem of a branch, uncovered from its cut end to its tips
+function createStem(branch, piece, ratio, brush) {
+  const [left, top, right, bottom] = boundsOf(piece)
+  const newCanvas = (density) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round((right - left) * density)
+    canvas.height = Math.round((bottom - top) * density)
+    return canvas.getContext('2d')
+  }
+  const picture = newCanvas(ratio) // the finished stem
+  picture.setTransform(ratio, 0, 0, ratio, (piece.x - left) * ratio, (piece.y - top) * ratio)
+  drawPiece(picture, piece)
+  const grown = newCanvas(1) // where it has grown so far; soft, so it needs no more detail
+  const shown = newCanvas(ratio) // the picture, only where it has grown
+
+  const { stem } = branches[branch.kind]
+  const radius = STEM_REACH * branch.size
+  const dabs = []
+  for (let i = 0; i < stem.length; i += 3) {
+    const [x, y] = branch.toScreen(stem[i], stem[i + 1])
+    dabs.push({ x: x - left, y: y - top, time: branch.start + (stem[i + 2] / 1000) * branch.time })
+  }
+  dabs.sort((a, b) => a.time - b.time)
+  let next = 0
+
+  return function draw(context, time) {
+    const before = next
+    for (; next < dabs.length && dabs[next].time <= time; next++) {
+      const { x, y } = dabs[next]
+      grown.drawImage(brush, x - radius, y - radius, radius * 2, radius * 2)
+    }
+    if (!next) return
+    const done = next === dabs.length
+    if (next > before && !done) {
+      const { width, height } = shown.canvas
+      shown.globalCompositeOperation = 'copy'
+      shown.drawImage(grown.canvas, 0, 0, width, height)
+      shown.globalCompositeOperation = 'source-in'
+      shown.drawImage(picture.canvas, 0, 0)
+    }
+    context.drawImage((done ? picture : shown).canvas, left, top, right - left, bottom - top)
+  }
+}
+
+// One growing branch. Its shoot gets longer and bigger and straightens up. Each leaf comes
+// out when the shoot gets to it, folded along it, then swings out, lengthens and widens.
+function createSprig(branch, pieces, ratio, brush) {
+  const { x, y, start, time: shootTime, openTime, bend } = branch
+  const parts = [...pieces].reverse().map((piece) => {
+    if (!piece.leaf) return { drawStem: createStem(branch, piece, ratio, brush) }
+    const { angle, when } = piece.leaf
+    const turn = Math.atan2(Math.sin(branch.angle - angle), Math.cos(branch.angle - angle))
+    return {
+      piece,
+      opens: Math.max(0, start + when * shootTime),
+      folded: Math.max(-1.1, Math.min(1.1, turn * 0.75)),
+    }
+  })
+  const grownUp = Math.max(...parts.map(({ opens = 0 }) => opens)) + openTime
+
+  return function draw(context, time) {
+    if (time < start) return
+    const young = 1 - easeOut(clamp01((time - start) / (grownUp - start)))
+    const size = lerp(1, YOUNG, young)
+    context.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio)
+    context.rotate(bend * young)
+    context.scale(size, size)
+    context.translate(-x, -y)
+
+    for (const { drawStem, piece, opens, folded } of parts) {
+      if (drawStem) {
+        drawStem(context, time)
+        continue
+      }
+      const open = clamp01((time - opens) / openTime)
+      if (!open) continue
+      const { baseX, baseY, angle } = piece.leaf
+      const length = lerp(easeOut(open), easeInOut(open), 0.5)
+      context.save()
+      context.translate(baseX, baseY)
+      context.rotate(angle + folded * (1 - easeInOut(open)))
+      context.scale(length, length * lerp(0.36, 1, easeInOut(open)))
+      context.rotate(-angle)
+      context.translate(piece.x - baseX, piece.y - baseY)
+      drawPiece(context, piece)
+      context.restore()
+    }
+  }
+}
+
 // Without the `sheet` of drawings the canvas stays empty.
 export function createLeafRain(canvas, logo, sheet) {
   const context = canvas.getContext('2d')
   const brush = createBrush()
-  let stages = [] // per layer: the drawing with it and the layers before it, and its dabs
-  let fresh // what has grown since the last frame
+  let sprigs = [] // back to front
   let pieces = []
-  let ratio
+  let drawn // the time of the last frame
 
   function setup() {
     const box = canvas.getBoundingClientRect()
     const mark = logo.getBoundingClientRect()
-    ratio = Math.min(window.devicePixelRatio || 1, 2)
+    const ratio = Math.min(window.devicePixelRatio || 1, 2)
     canvas.width = Math.round(box.width * ratio)
     canvas.height = Math.round(box.height * ratio)
+    context.imageSmoothingQuality = 'medium' // keeps the small young leaves smooth
 
     const bottom = mark.bottom - box.top
     const area = {
@@ -254,59 +438,23 @@ export function createLeafRain(canvas, logo, sheet) {
     }
     const placed = sheet ? growBranches(area) : []
     pieces = cutPieces(sheet, placed, ratio)
-
-    const newLayer = (density) => {
-      const layer = document.createElement('canvas')
-      layer.width = Math.round(box.width * density)
-      layer.height = Math.round(box.height * density)
-      return layer.getContext('2d')
-    }
-    stages = LAYERS.map((layer, depth) => {
-      const picture = newLayer(ratio)
-      picture.fillStyle = GREEN
-      picture.fillRect(0, 0, canvas.width, canvas.height)
-      for (const piece of [...pieces].reverse()) {
-        if (piece.depth > depth) continue
-        picture.setTransform(ratio, 0, 0, ratio, piece.x * ratio, piece.y * ratio)
-        drawPiece(picture, piece)
-      }
-      const dabs = placed
-        .filter((branch) => branch.layer === layer)
-        .flatMap(({ visible, size, start, time }) =>
-          visible.map(([x, y, when]) => ({ x, y, radius: POINT_SPACING * size * 1.15, time: start + when * time })),
-        )
-        .sort((a, b) => a.time - b.time)
-      return { picture: picture.canvas, dabs, next: 0 }
-    })
-    fresh = newLayer(ratio)
+    sprigs = placed
+      .map((branch) => createSprig(branch, pieces.filter((piece) => piece.branch === branch), ratio, brush))
+      .reverse()
   }
 
-  // Only adds what has grown since the last call.
+  // Stacks the branches as they are at `time`, so the front ones lie over the rest.
   function draw(time) {
-    if (time >= RAIN_TIME) {
-      context.drawImage(stages.at(-1).picture, 0, 0)
-      return
-    }
-    for (const stage of stages) {
-      const { dabs, picture } = stage
-      if (!(dabs[stage.next]?.time <= time)) continue
-      fresh.setTransform(1, 0, 0, 1, 0, 0)
-      fresh.globalCompositeOperation = 'source-over'
-      fresh.clearRect(0, 0, canvas.width, canvas.height)
-      fresh.scale(ratio, ratio)
-      for (; stage.next < dabs.length && dabs[stage.next].time <= time; stage.next++) {
-        const { x, y, radius } = dabs[stage.next]
-        fresh.drawImage(brush, x - radius, y - radius, radius * 2, radius * 2)
-      }
-      fresh.setTransform(1, 0, 0, 1, 0, 0)
-      fresh.globalCompositeOperation = 'source-in'
-      fresh.drawImage(picture, 0, 0)
-      context.drawImage(fresh.canvas, 0, 0)
-    }
+    if (time === drawn) return
+    drawn = time
+    context.setTransform(1, 0, 0, 1, 0, 0)
+    context.clearRect(0, 0, canvas.width, canvas.height)
+    for (const drawSprig of sprigs) drawSprig(context, time)
   }
 
   function resize(time) {
     setup()
+    drawn = null
     draw(time)
   }
 
