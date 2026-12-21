@@ -45,25 +45,27 @@ export default function NotifyForm({ id = 'notify' }) {
       <p className={styles.label} id={labelId}>
         Be the first to know when we launch.
       </p>
-      <div className={styles.row}>
-        <input
-          className={styles.input}
-          type="email"
-          name="email"
-          required
-          autoComplete="email"
-          placeholder="Your email"
-          aria-label="Your email"
-          disabled={state === 'sending'}
-        />
-        <button className={styles.button} type="submit" disabled={state === 'sending'}>
-          {state === 'sending' ? 'Adding…' : 'Notify me'}
-        </button>
+      <div className={styles.box}>
+        <div className={styles.row}>
+          <input
+            className={styles.input}
+            type="email"
+            name="email"
+            required
+            autoComplete="email"
+            placeholder="Your email"
+            aria-label="Your email"
+            disabled={state === 'sending'}
+          />
+          <button className={styles.button} type="submit" disabled={state === 'sending'}>
+            {state === 'sending' ? 'Adding…' : 'Notify me'}
+          </button>
+        </div>
+        <input className={styles.trap} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+        <p className={styles.note} role="status">
+          {state === 'error' ? MESSAGES.error : 'We’ll email you when we launch. Unsubscribe anytime.'}
+        </p>
       </div>
-      <input className={styles.trap} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      <p className={styles.note} role="status">
-        {state === 'error' ? MESSAGES.error : 'We’ll email you when we launch. Unsubscribe anytime.'}
-      </p>
     </form>
   )
 }

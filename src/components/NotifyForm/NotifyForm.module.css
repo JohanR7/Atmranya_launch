@@ -1,36 +1,46 @@
+/* For the dark green of the footer: the invitation on the left, the email box on the right */
 .form {
-  width: min(100%, 440px);
   display: grid;
-  gap: 10px;
-  text-align: center;
+  gap: 14px clamp(32px, 6vw, 80px);
+  align-items: center;
 }
 
 .label {
-  font-weight: var(--weight-subhead);
+  max-width: 16em;
+  color: var(--cream);
+  font-weight: var(--weight-header);
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.box {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 460px);
 }
 
 .row {
   display: flex;
   gap: 6px;
   padding: 5px;
-  border: 1.5px solid var(--charcoal);
   border-radius: 999px;
   background: var(--cream);
 }
 
 .row:focus-within {
-  outline: 2px solid var(--terracotta);
-  outline-offset: 2px;
+  outline: 2px solid var(--turmeric);
+  outline-offset: 3px;
 }
 
 .input {
   flex: 1;
   min-width: 0;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 0;
   background: none;
   font: inherit;
-  color: inherit;
+  color: var(--charcoal);
   outline: none;
 }
 
@@ -39,19 +49,20 @@
 }
 
 .button {
-  padding: 10px 20px;
+  padding: 12px 22px;
   border: 0;
   border-radius: 999px;
-  background: var(--terracotta);
+  background: var(--forest);
   color: var(--cream);
   font: inherit;
   font-weight: var(--weight-subhead);
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.2s;
 }
 
 .button:hover {
-  background: color-mix(in srgb, var(--terracotta) 85%, var(--charcoal));
+  background: var(--rainforest);
 }
 
 .button:disabled {
@@ -60,17 +71,15 @@
 }
 
 .note {
+  padding-inline: 16px;
+  color: color-mix(in srgb, var(--cream) 72%, transparent);
   font-size: 0.85rem;
-  color: color-mix(in srgb, var(--charcoal) 75%, transparent);
 }
 
 .done {
-  width: min(100%, 440px);
-  padding: 14px 20px;
-  border-radius: 999px;
-  background: var(--cream);
-  text-align: center;
+  color: var(--cream);
   font-weight: var(--weight-subhead);
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
 }
 
 /* Off-screen field that only bots fill in */
@@ -80,4 +89,10 @@
   width: 1px;
   height: 1px;
   opacity: 0;
+}
+
+@media (min-width: 860px) {
+  .form {
+    grid-template-columns: 1fr auto;
+  }
 }

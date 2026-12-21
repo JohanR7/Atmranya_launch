@@ -1,5 +1,6 @@
 import { EMAIL } from '../../lib/contact'
 import { scrollToSection } from '../../lib/scroll'
+import NotifyForm from '../NotifyForm/NotifyForm'
 import styles from './Footer.module.css'
 
 const SECTIONS = [
@@ -28,6 +29,9 @@ export default function Footer() {
         <path className={styles.near} d={NEAR_HILLS} />
       </svg>
       <div className={styles.inner}>
+        <div className={styles.signup}>
+          <NotifyForm />
+        </div>
         <p className={styles.tagline}>Worth the Wild.</p>
         <nav className={styles.group} aria-labelledby="footer-explore">
           <h2 id="footer-explore">Explore</h2>

@@ -7,7 +7,11 @@ export function setLenis(instance) {
   lenis = instance
 }
 
-export function scrollToSection(target) {
-  if (lenis) lenis.scrollTo(target, { duration: 1.2 })
-  else document.querySelector(target)?.scrollIntoView()
+// `then` runs once it gets there
+export function scrollToSection(target, then) {
+  if (lenis) lenis.scrollTo(target, { duration: 1.2, onComplete: then })
+  else {
+    document.querySelector(target)?.scrollIntoView()
+    then?.()
+  }
 }

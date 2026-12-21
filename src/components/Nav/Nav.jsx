@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { EMAIL } from '../../lib/contact'
 import { scrollToSection } from '../../lib/scroll'
 import { LEAVES, NAME, POT_AND_STEM } from '../Preloader/logoPaths'
 import styles from './Nav.module.css'
@@ -9,8 +8,8 @@ import styles from './Nav.module.css'
 const NAME_SHIFT = 'translate(385.7 -156.8) scale(1.1448)'
 const VIEW_BOX = '185.2 0 841.5 219.6'
 
-// Until there is an email service, Notify writes to us
-const NOTIFY = `mailto:${EMAIL}?subject=${encodeURIComponent('Notify me when Atmranya launches')}`
+// Ready to type in, once Notify has brought the sign-up into view
+const focusEmail = () => document.querySelector('#notify input[type="email"]')?.focus({ preventScroll: true })
 
 const SCROLLED_AT = 40 // px down the page before the bar turns green
 
@@ -26,9 +25,9 @@ export default function Nav() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const glideTo = (target) => (event) => {
+  const glideTo = (target, then) => (event) => {
     event.preventDefault()
-    scrollToSection(target)
+    scrollToSection(target, then)
   }
 
   return (
@@ -56,7 +55,9 @@ export default function Nav() {
           <a href="#honey" onClick={glideTo('#honey')}>
             Explore
           </a>
-          <a href={NOTIFY}>Notify</a>
+          <a href="#notify" onClick={glideTo('#notify', focusEmail)}>
+            Notify
+          </a>
         </nav>
       </div>
     </header>

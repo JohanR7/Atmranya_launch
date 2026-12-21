@@ -29,6 +29,14 @@
   padding: clamp(36px, 6vh, 64px) var(--page-padding) 28px;
 }
 
+/* The launch sign-up, first thing under the hills */
+.signup {
+  grid-column: 1 / -1;
+  padding-bottom: clamp(36px, 6vh, 56px);
+  margin-bottom: clamp(8px, 2vh, 20px);
+  border-bottom: 1px solid rgb(245 240 230 / 18%);
+}
+
 .tagline {
   font-weight: var(--weight-header);
   font-size: clamp(2.75rem, 6.4vw, 5rem);
