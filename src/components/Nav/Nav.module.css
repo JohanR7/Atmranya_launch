@@ -21,6 +21,7 @@
 .inner {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: var(--nav-height);
   max-width: var(--page-width);
   margin-inline: auto;
@@ -68,8 +69,64 @@
   fill: var(--cream);
 }
 
-/* Settles in behind the wind that clears the preloader */
+/* Plain words, padded so they are easy to tap */
+.links {
+  display: flex;
+  gap: clamp(0px, 1.4vw, 16px);
+  margin-right: -12px; /* the last word ends where the page does */
+  transition: opacity 0.7s ease-out;
+}
+
+.links a {
+  padding: 12px;
+  color: var(--rainforest);
+  font-weight: var(--weight-subhead);
+  font-size: 1.05rem;
+  white-space: nowrap;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.35em;
+  transition:
+    color 0.3s ease,
+    text-decoration-color 0.2s ease;
+}
+
+/* Green would vanish on the green bar */
+.scrolled .links a {
+  color: var(--cream);
+}
+
+.links a:hover {
+  text-decoration-color: currentcolor;
+}
+
+.links a:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid currentcolor;
+  outline-offset: -4px;
+}
+
+@media (max-width: 600px) {
+  .brand svg {
+    height: 31px;
+  }
+
+  .links {
+    gap: 0;
+    margin-right: -7px;
+  }
+
+  .links a {
+    padding: 12px 7px;
+    font-size: 0.9rem;
+  }
+}
+
+/* Settle in behind the wind that clears the preloader */
 :global(.intro-pending) .brand {
   opacity: 0;
   translate: 18px -8px;
+}
+
+:global(.intro-pending) .links {
+  opacity: 0;
 }

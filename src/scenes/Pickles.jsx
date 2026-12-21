@@ -16,10 +16,7 @@ export default function Pickles() {
         Wild mangoes, wild ginger and bamboo are gathered from the same forests, then made into pickles by tribal
         women in their own villages, with recipes and methods kept alive through generations.
       </p>
-      <p>
-        Each batch then comes to our facility nearby, where it is checked and packed, so every jar tastes of the
-        village it came from.
-      </p>
+      <p>So when you open a jar, you taste the forest it came from.</p>
     </Story>
   )
 }

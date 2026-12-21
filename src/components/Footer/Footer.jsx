@@ -1,3 +1,4 @@
+import { EMAIL } from '../../lib/contact'
 import { scrollToSection } from '../../lib/scroll'
 import styles from './Footer.module.css'
 
@@ -5,7 +6,6 @@ const SECTIONS = [
   { id: 'honey', name: 'Wild honey' },
   { id: 'pickles', name: 'Forest pickles' },
 ]
-const EMAIL = 'atmranyaofficial@gmail.com'
 const YEAR = new Date().getFullYear()
 
 // Two rows of low hills along the top of the footer, the far one lighter
@@ -22,7 +22,7 @@ export default function Footer() {
   }
 
   return (
-    <footer className={styles.footer}>
+    <footer className={styles.footer} id="contact">
       <svg className={styles.hills} viewBox="0 0 1440 120" aria-hidden="true">
         <path className={styles.far} d={FAR_HILLS} />
         <path className={styles.near} d={NEAR_HILLS} />

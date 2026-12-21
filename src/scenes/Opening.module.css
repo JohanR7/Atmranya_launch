@@ -13,3 +13,58 @@
   max-width: none;
   object-fit: cover;
 }
+
+/* Deepens the forest behind the words. Under the mist, so that stays pale. */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 82% 74% at 16% 100%, rgb(12 40 28 / 84%), rgb(12 40 28 / 66%) 50%, transparent);
+}
+
+/* The words go right across here */
+@media (max-width: 700px) {
+  .shade {
+    background: linear-gradient(transparent 42%, rgb(12 40 28 / 62%) 72%, rgb(12 40 28 / 80%));
+  }
+}
+
+/* Bottom left, in line with the logo and the sections below */
+.words {
+  position: absolute;
+  inset: auto 0 0;
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding: 0 var(--page-padding) clamp(36px, 8svh, 80px);
+  color: var(--cream);
+}
+
+/* Settles in once the wind that clears the preloader has passed */
+.arrive {
+  display: grid;
+  gap: clamp(12px, 2svh, 20px);
+  transition:
+    opacity 1.2s ease-out 0.9s,
+    translate 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.9s;
+}
+
+:global(.intro-pending) .arrive {
+  opacity: 0;
+  translate: 0 18px;
+}
+
+.headline {
+  max-width: 12em;
+  color: var(--turmeric);
+  font-weight: var(--weight-header);
+  font-size: clamp(2.3rem, 4.9vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.promise {
+  max-width: 28em;
+  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}

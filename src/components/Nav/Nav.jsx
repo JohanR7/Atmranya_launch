@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { EMAIL } from '../../lib/contact'
 import { scrollToSection } from '../../lib/scroll'
 import { LEAVES, NAME, POT_AND_STEM } from '../Preloader/logoPaths'
 import styles from './Nav.module.css'
@@ -7,6 +8,9 @@ import styles from './Nav.module.css'
 // with the name enlarged and moved exactly as in "Atmranya - Secondary Logo - Without Tagline".
 const NAME_SHIFT = 'translate(385.7 -156.8) scale(1.1448)'
 const VIEW_BOX = '185.2 0 841.5 219.6'
+
+// Until there is an email service, Notify writes to us
+const NOTIFY = `mailto:${EMAIL}?subject=${encodeURIComponent('Notify me when Atmranya launches')}`
 
 const SCROLLED_AT = 40 // px down the page before the bar turns green
 
@@ -22,15 +26,15 @@ export default function Nav() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  function toTop(event) {
+  const glideTo = (target) => (event) => {
     event.preventDefault()
-    scrollToSection('#top')
+    scrollToSection(target)
   }
 
   return (
     <header className={`${styles.nav} ${scrolled ? styles.scrolled : ''}`}>
       <div className={styles.inner}>
-        <a className={styles.brand} href="#top" onClick={toTop} aria-label="Atmranya, back to top">
+        <a className={styles.brand} href="#top" onClick={glideTo('#top')} aria-label="Atmranya, back to top">
           <svg viewBox={VIEW_BOX} aria-hidden="true">
             <g className={styles.mark}>
               <path d={POT_AND_STEM} />
@@ -45,6 +49,15 @@ export default function Nav() {
             </g>
           </svg>
         </a>
+        <nav className={styles.links} aria-label="Main">
+          <a href="#contact" onClick={glideTo('#contact')}>
+            Contact us
+          </a>
+          <a href="#honey" onClick={glideTo('#honey')}>
+            Explore
+          </a>
+          <a href={NOTIFY}>Notify</a>
+        </nav>
       </div>
     </header>
   )
