@@ -14,7 +14,7 @@ import sheetUrl from '../../assets/preloader/leaves.avif'
 //   each part or loose leaf: `at` is its box in the drawing, `from` its box in the picture,
 //     `leaf` the base and tip of a leaf (null for stems); on a branch also its `when`
 
-export const { branches, loose, cell: POINT_SPACING } = drawings
+export const { branches, loose } = drawings
 
 // Resolves to the picture, or to null if it can't be shown.
 export function loadSheet() {
