@@ -12,8 +12,8 @@ export default function Honey() {
       products={['Natural honey', 'Tulsi honey', 'Ginger honey']}
     >
       <p>
-        Our honey comes from wild hives in the forests of Wayanad and Malappuram, collected by the Kattunaikar and
-        Kadar communities, whose knowledge of these forests has been handed down for generations.
+        Our honey comes from wild hives in the forests of Wayanad, collected by the Kattunayakar community, whose
+        knowledge of these forests has been handed down for generations.
       </p>
       <p>
         We work with them under the guidance of KIRTADS, the Government of Kerala’s institute for tribal research
