@@ -42,6 +42,15 @@ const LAYERS = [
   { size: [0.26, 0.34], tries: 1300, covered: 0.42 },
 ]
 
+// Hand-made changes: a branch that starts on the screen within NUDGE_REACH of `at` is moved
+// `by` so many px. Places and the reach are shares of the screen.
+const NUDGES = [
+  { at: [0.13, 0.52], by: [-50, 0] },
+  { at: [0.775, 0.72], by: [0, 50] },
+]
+const NUDGE_REACH = 0.05
+const NUDGE_SLACK = 30 // px it may end up away from there, to keep its cut end hidden
+
 // --- Where the branches go -----------------------------------------------------------
 
 // How far a point is below the V's arms, measured square to them. Negative is inside the V.
@@ -199,7 +208,7 @@ function growBranches(area) {
   // `lag` is how many seconds it waits for leaves in front of it to open.
   let longest = 1
   for (const spot of placeBranches(area, seededRandom(11))) {
-    const branch = onScreen([spot.x, spot.y]) ? tuckIn(spot, placed, area) : spot
+    const branch = onScreen([spot.x, spot.y]) ? nudge(tuckIn(spot, placed, area), placed, area) : spot
     if (!branch) continue
     const { x, y, kind, host } = branch
     branch.points = branch.pointsOnScreen(1)
@@ -230,6 +239,28 @@ function growBranches(area) {
   return placed
 }
 
+function nudge(branch, inFront, area) {
+  if (!branch) return branch
+  const change = NUDGES.find(({ at }) => Math.hypot(branch.x / area.width - at[0], branch.y / area.height - at[1]) < NUDGE_REACH)
+  if (!change) return branch
+  const x = branch.x + change.by[0]
+  const y = branch.y + change.by[1]
+  // The nearest place where its cut end is hidden, with leaf all around it
+  let nearest = { away: NUDGE_SLACK }
+  for (const host of inFront) {
+    const cell = POINT_SPACING * host.size
+    for (const [px, py, when] of host.points) {
+      const away = Math.hypot(px - x, py - y)
+      if (away >= nearest.away) continue
+      if (host.points.filter(([qx, qy]) => Math.hypot(qx - px, qy - py) < cell * 1.5).length < 6) continue
+      nearest = { away, x: px, y: py, host, from: host.from + when * host.reach, lag: host.lag + OPEN_TIME * COVERED[1] }
+    }
+  }
+  if (!nearest.host) return branch
+  const { kind, angle, size, mirrored, layer } = branch
+  return { ...pose(kind, nearest.x, nearest.y, angle, size, mirrored, layer), ...nearest }
+}
+
 // Hides the cut end of a branch that starts on the screen: moves it behind the nearest leaf
 // or stem in front of it, or past the border. Returns null if there is nothing near enough.
 //
@@ -252,8 +283,8 @@ function tuckIn(branch, inFront, area) {
       const [tipX, tipY] = host.toScreen(leaf[2], leaf[3])
       const [dx, dy] = [tipX - baseX, tipY - baseY]
       const length = Math.hypot(dx, dy)
-      // Well inside the leaf, in the half nearest its stem: that part opens first
-      const along = lerp(0.12, 0.45, clamp01((((x - baseX) * dx + (y - baseY) * dy) / length ** 2 - 0.12) / 0.33))
+      // Well inside the leaf, and rather near its stem: that part opens first
+      const along = Math.max(0.12, Math.min(0.45, ((x - baseX) * dx + (y - baseY) * dy) / length ** 2))
       const room = 0.09 * length * Math.sin(Math.PI * along)
       const off = Math.max(-room, Math.min(room, ((y - baseY) * dx - (x - baseX) * dy) / length))
       const spotX = baseX + dx * along - (dy / length) * off
