@@ -1,7 +1,7 @@
 import { clamp01, lerp } from '../../lib/math'
 import { seededRandom } from '../../lib/random'
 import { colour, loose } from './leafArt'
-import { drawPiece as drawSketched, GREEN } from './leafRain'
+import { drawPiece as drawSketched, GOLD, GREEN } from './leafRain'
 import { LEAVES, NAME, POT_AND_STEM, VIEW_BOX } from './logoPaths'
 
 // A gust from the top right. It plucks every sketched leaf, stem and piece of the logo as it
@@ -26,18 +26,16 @@ const CATCH = 0.2 // how long something takes to get up to the speed of the wind
 const CREAM = '#f5f0e6'
 const TERRACOTTA = '#b97833'
 
-// Leaf fill and pencil colour. The first is the sketched side, the same green as the sheet.
+// Leaf fill and pencil colour: the leaves of the drawing, on the green of the sheet or one
+// very close to it, so that they can be told apart where they overlap.
 const PAINTS = {
-  sketch: [GREEN, '#d9a441'],
-  forest: ['#123b2a', '#b8933f'],
-  moss: ['#4d7444', '#d8c27a'],
-  olive: ['#8a823f', '#123b2a'],
-  gold: ['#d9a441', '#8a5a22'],
-  clay: ['#b97833', '#5f3816'],
+  sketch: [GREEN, GOLD],
+  shade: ['#174a32', GOLD],
+  light: ['#2a6845', GOLD],
 }
-// Repeated names turn up more often. Mostly greens, with gold and terracotta as accents.
-const BACKS = ['forest', 'forest', 'forest', 'moss', 'moss', 'moss', 'olive', 'olive', 'gold', 'gold', 'clay']
-const FRONTS = ['sketch', 'sketch', 'sketch', 'forest', 'moss']
+// Repeated names turn up more often
+const BACKS = ['shade', 'shade', 'light']
+const FRONTS = ['sketch', 'sketch', 'shade', 'light']
 
 const EDGE_ON = 0.06 // a leaf turned this thin would only be a dotted line, so it isn't drawn
 const SPARE_LENGTH = 165 // px, the loose leaves with their stalks
@@ -201,7 +199,7 @@ export function createWindSweep(canvas, logo, sketched, sheet) {
     }
   })
 
-  // Single leaves show a coloured back when they turn over. Stems and clumps stay as drawn.
+  // Single leaves show another green when they turn over. Stems and clumps stay as drawn.
   const leaves = [...sketched].reverse().map((piece) => {
     const near = clamp01((piece.extent / scale - 32) / 92)
     const flight = [between(0.95, 1.35) + near * 0.3, between(-0.1, 0.5) + near * 0.6, between(-0.1, 0.4)]

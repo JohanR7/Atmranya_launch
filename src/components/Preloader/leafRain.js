@@ -5,11 +5,12 @@ import { branches, colour, POINT_SPACING } from './leafArt'
 // Gold pencil branches around a clear V: its point sits below the logo and its arms run up
 // to the top corners, with the branches thinning out along them. The big ones are rooted at
 // the borders of the screen; smaller ones fill in behind them. They all grow together at
-// one pace, in from the borders, like plants in a time-lapse: the shoots push out, and their
-// leaves come out of them as narrow buds that swing open.
+// one pace, in from the borders, like plants in a time-lapse: the shoots push out, swaying as
+// they go, and their leaves come out of them as narrow buds that swing open.
 
 export const RAIN_TIME = 3.6 // seconds until the last branch is finished
 export const GREEN = '#1e5a3d'
+export const GOLD = '#8a783c' // the pencil, the same on every branch
 const LOGO_MARGIN = 20 // px kept clear around the logo
 const TOP_MARGIN = 10 // px kept clear at the top, so no branch is cut off there
 const EDGE_FADE = 85 // px either side of the V's arms over which the branches thin out
@@ -18,19 +19,27 @@ const UP = -Math.PI / 2
 
 const SHOOT_TIME = 1.6 // seconds until the growth has got to the furthest leaves
 const OPEN_TIME = 1.15 // seconds a leaf takes to open
-const COVERED = 0.55 // how far a leaf has to open before a shoot comes out from behind it
+const COVERED = [0.5, 0.75] // how far a leaf has to open before a shoot comes out from behind its base, or its middle
+const TUCK = 45 // px a branch may be moved to hide its cut end
+const PATIENCE = 1.6 // seconds a branch may wait for leaves to open in front of it
 const YOUNG = 0.8 // size of a shoot when it starts, compared to the finished branch
 const STEM_REACH = 20 // px of the drawing around each point of a stem that it uncovers
 const BEND = 0.13 // radians a young shoot leans over before it straightens
+const SWAY = 0.037 // how far a growing tip sways to either side, compared to its height
+const LEAF_SWAY = 0.07 // radians a young leaf bobs to either side
+const SWAY_TIME = 1.8 // seconds a sway takes, there and back; each branch differs a little
+const STILL_FROM = 0.4 // share of the time after which the swaying dies down
+const STRIP = 70 // px; a stem is bent by drawing it in strips about this high
+const BORDER = 50 // px from the border within which the small branches at the back have to start
 
 // Placed front to back, biggest first; each layer tucks in behind the ones before it.
 // `size` is px on screen per px of the drawing. `covered` is how much of a branch may be
 // hidden. `tries` is for a laptop-sized screen and scales with the area. Raise `covered` or
 // `tries` for more branches.
 const LAYERS = [
-  { size: [0.56, 0.72], tries: 900, covered: 0.12, color: '#d9a441' },
-  { size: [0.38, 0.48], tries: 1100, covered: 0.34, color: '#b8933f' },
-  { size: [0.26, 0.34], tries: 1300, covered: 0.42, color: '#8a823f' },
+  { size: [0.56, 0.72], tries: 900, covered: 0.12 },
+  { size: [0.38, 0.48], tries: 1100, covered: 0.34 },
+  { size: [0.26, 0.34], tries: 1300, covered: 0.42 },
 ]
 
 // --- Where the branches go -----------------------------------------------------------
@@ -89,7 +98,7 @@ function pose(kind, x, y, angle, size, mirrored, layer) {
     for (let i = 0; i < points.length; i += 3 * step) list.push([...toScreen(points[i], points[i + 1]), points[i + 2] / 1000])
     return list
   }
-  return { kind, x, y, angle, size, matrix, toScreen, pointsOnScreen, layer }
+  return { kind, x, y, angle, size, mirrored, matrix, toScreen, pointsOnScreen, layer }
 }
 
 // A spot just outside the left, right or bottom border, and a way to grow in from there
@@ -171,7 +180,11 @@ function placeBranches(area, random) {
       placed.push(branch)
     }
   })
-  return placed
+
+  // No small branches that come up in the middle of the screen. They are taken out only now,
+  // so the others stay where they are.
+  const smallest = LAYERS[LAYERS.length - 1]
+  return placed.filter(({ layer, x, y }) => layer !== smallest || Math.min(x, width - x, height - y) < BORDER)
 }
 
 // Every branch, front to back, with the moment it starts growing and how long its shoot
@@ -179,28 +192,28 @@ function placeBranches(area, random) {
 // at a border starts right away, and one further in when the growth gets to its stem.
 function growBranches(area) {
   const { width, height } = area
-  const placed = placeBranches(area, seededRandom(11))
   const onScreen = ([x, y]) => x >= 0 && y >= 0 && x <= width && y <= height
+  const placed = []
 
   // In px grown since the start: `from` is where a branch begins, `reach` its length.
   // `lag` is how many seconds it waits for leaves in front of it to open.
   let longest = 1
-  placed.forEach((branch, i) => {
-    const { x, y, kind, points } = branch
-    branch.reach = Math.max(...points.map(([px, py]) => Math.hypot(px - x, py - y)))
-    branch.lag = 0
-    if (onScreen([x, y])) {
-      const host = hostAt(x, y, placed.slice(0, i))
-      branch.from = host ? host.grown : Math.min(x, width - x, height - y)
-      if (host) branch.lag = host.lag
-    } else {
+  for (const spot of placeBranches(area, seededRandom(11))) {
+    const branch = onScreen([spot.x, spot.y]) ? tuckIn(spot, placed, area) : spot
+    if (!branch) continue
+    const { x, y, kind, host } = branch
+    branch.points = branch.pointsOnScreen(1)
+    branch.reach = Math.max(...branch.points.map(([px, py]) => Math.hypot(px - x, py - y)))
+    branch.lag = branch.lag ?? 0
+    if (!host) {
       // Skip the part nobody sees, so all appear at once
-      branch.from = -Math.min(...points.filter(onScreen).map(([, , when]) => when * branch.reach))
+      branch.from = -Math.min(...branch.points.filter(onScreen).map(([, , when]) => when * branch.reach))
     }
     const lastLeaf = Math.max(...branches[kind].parts.map(({ leaf }) => (leaf ? leaf[4] / 1000 : 0)))
     branch.leafy = lastLeaf * branch.reach
     longest = Math.max(longest, branch.from + branch.leafy)
-  })
+    placed.push(branch)
+  }
 
   const pace = longest / SHOOT_TIME // px a second
   placed.forEach((branch, i) => {
@@ -209,46 +222,124 @@ function growBranches(area) {
     const hurry = Math.min(1, (RAIN_TIME * 0.98 - branch.start) / (branch.leafy / pace + OPEN_TIME))
     branch.time = (branch.reach / pace) * hurry
     branch.openTime = OPEN_TIME * hurry
+    branch.grownUp = Math.max(0, branch.start + (branch.leafy / branch.reach) * branch.time) + branch.openTime
     branch.bend = i % 2 ? BEND : -BEND
+    branch.rhythm = SWAY_TIME * lerp(0.85, 1.2, (i * 0.618) % 1)
+    branch.offbeat = i * 2.4
   })
   return placed
 }
 
-// What is in front of x, y, if anything, and when it gets there: after the shoot has
-// `grown` so many px, plus `lag` seconds if it's a leaf that has to open first
-function hostAt(x, y, inFront) {
-  let closest = 1 // 0 in the middle of a leaf or stem, 1 at its edge
-  let host = null
-  for (const { kind, size, from, lag, reach, toScreen } of inFront) {
-    for (const { leaf } of branches[kind].parts) {
+// Hides the cut end of a branch that starts on the screen: moves it behind the nearest leaf
+// or stem in front of it, or past the border. Returns null if there is nothing near enough.
+//
+// `host` is what it comes out from behind, and `from` and `lag` are when that is there: after
+// the growth has got so many px, plus some seconds if it's a leaf that has to open first.
+function tuckIn(branch, inFront, area) {
+  const { x, y, kind, angle, size, mirrored, layer } = branch
+  const { width, height } = area
+  const out = 8 // px past the border
+  const spots = [
+    { x: -out, y },
+    { x: width + out, y },
+    { x, y: height + out },
+  ]
+  for (const host of inFront) {
+    for (const { leaf } of branches[host.kind].parts) {
       if (!leaf) continue
-      const halfWidth = Math.hypot(leaf[2] - leaf[0], leaf[3] - leaf[1]) * size * 0.28
-      const off = toLine(x, y, toScreen(leaf[0], leaf[1]), toScreen(leaf[2], leaf[3])) / halfWidth
-      if (off >= closest) continue
-      closest = off
-      host = { grown: from + (leaf[4] / 1000) * reach, lag: lag + OPEN_TIME * COVERED }
+      const when = host.from + (leaf[4] / 1000) * host.reach
+      const [baseX, baseY] = host.toScreen(leaf[0], leaf[1])
+      const [tipX, tipY] = host.toScreen(leaf[2], leaf[3])
+      const [dx, dy] = [tipX - baseX, tipY - baseY]
+      const length = Math.hypot(dx, dy)
+      // Well inside the leaf, in the half nearest its stem: that part opens first
+      const along = lerp(0.12, 0.45, clamp01((((x - baseX) * dx + (y - baseY) * dy) / length ** 2 - 0.12) / 0.33))
+      const room = 0.09 * length * Math.sin(Math.PI * along)
+      const off = Math.max(-room, Math.min(room, ((y - baseY) * dx - (x - baseX) * dy) / length))
+      const spotX = baseX + dx * along - (dy / length) * off
+      const spotY = baseY + dy * along + (dx / length) * off
+      // Some leaves curve away from the line between their ends
+      const near = POINT_SPACING * 1.1 * host.size
+      if (host.points.filter(([px, py]) => Math.hypot(px - spotX, py - spotY) < near).length < 3) continue
+      spots.push({
+        x: spotX,
+        y: spotY,
+        host,
+        from: when,
+        lag: host.lag + OPEN_TIME * lerp(...COVERED, along / 0.45),
+      })
     }
-    const { stem } = branches[kind]
+    const { stem } = branches[host.kind]
     for (let i = 0; i < stem.length; i += 3) {
-      const [px, py] = toScreen(stem[i], stem[i + 1])
-      const off = Math.hypot(px - x, py - y) / (STEM_REACH * size)
-      if (off >= closest) continue
-      closest = off
-      host = { grown: from + (stem[i + 2] / 1000) * reach, lag }
+      if (stem[i + 2] > 450) continue // too thin up there to hide anything
+      const [stemX, stemY] = host.toScreen(stem[i], stem[i + 1])
+      spots.push({ x: stemX, y: stemY, host, from: host.from + (stem[i + 2] / 1000) * host.reach, lag: host.lag })
     }
   }
-  return host
+
+  spots.forEach((spot) => (spot.away = Math.hypot(spot.x - x, spot.y - y)))
+  // Rather a little further than behind something that is late itself
+  const cost = ({ away, lag = 0 }) => away + lag * 12
+  spots.sort((a, b) => cost(a) - cost(b))
+  for (const { away, ...spot } of spots) {
+    if (away > TUCK || spot.lag > PATIENCE) continue
+    const moved = { ...pose(kind, spot.x, spot.y, angle, size, mirrored, layer), ...spot }
+    if (moved.pointsOnScreen(3).every(([px, py]) => py >= TOP_MARGIN && isClearOfLogo(px, py, area))) return moved
+  }
+  return null
 }
 
-// How far x, y is from the line between two points
-function toLine(x, y, [ax, ay], [bx, by]) {
-  const t = clamp01(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))
-  return Math.hypot(x - lerp(ax, bx, t), y - lerp(ay, by, t))
+// --- How they move -------------------------------------------------------------------
+
+const easeOut = (t) => 1 - (1 - t) ** 2
+const easeInOut = (t) => t * t * (3 - 2 * t)
+
+// How a branch stands at `time`. It gets bigger and straightens up while it grows, and sways
+// like something soft: not at all where it starts and most at the tip. All of it has died
+// down by the end, when the branch is exactly where it was placed.
+function poseAt(branch, time) {
+  const { x, y, angle, start, reach, grownUp, rhythm, offbeat, host } = branch
+  const young = 1 - easeOut(clamp01((time - start) / (grownUp - start)))
+  const size = lerp(1, YOUNG, young)
+  const turn = branch.bend * young
+
+  // Off at the start, on while it grows, and off again
+  const calm = easeInOut(clamp01((time / RAIN_TIME - STILL_FROM) / (1 - STILL_FROM)))
+  const lively = easeInOut(clamp01((time - start) / 0.5)) * (1 - calm)
+  // Two rhythms that don't match, so it never looks like a pendulum
+  const swayAt = (when) => {
+    const beat = (when / rhythm) * Math.PI * 2 + offbeat
+    return (Math.sin(beat) + 0.35 * Math.sin(beat * 1.7 + 1)) * lively
+  }
+
+  // The bend is a curve over the height it has grown to so far, and goes on straight above it
+  const upright = Math.max(0.4, Math.cos(angle - UP))
+  const tall = reach * upright * Math.max(0.25, clamp01((time - start) / branch.time))
+  const sway = (SWAY * swayAt(time)) / upright
+  const across = [-Math.sin(angle), Math.cos(angle)] // square to the branch
+  const bentBy = (height) => {
+    if (height <= 0) return 0
+    return sway * (height < tall ? height ** 2 / tall : 2 * height - tall)
+  }
+  const tiltAt = (height) => 2 * sway * upright * clamp01(height / tall)
+
+  // One that comes out from behind another moves along with it
+  const [rootX, rootY] = host ? host.pose.place(x, y) : [x, y]
+  const cos = Math.cos(turn) * size
+  const sin = Math.sin(turn) * size
+  // Where a point of the finished drawing is now
+  const place = (px, py) => {
+    const bent = bentBy(y - py)
+    const dx = px + across[0] * bent - x
+    const dy = py + across[1] * bent - y
+    return [rootX + cos * dx - sin * dy, rootY + sin * dx + cos * dy]
+  }
+  return { rootX, rootY, size, turn, sway, across, bentBy, tiltAt, swayAt, place }
 }
 
 // --- Pieces --------------------------------------------------------------------------
 
-// The stems and leaves, front to back, each with its picture in its layer's colour. They
+// The stems and leaves, front to back, each with its picture. They
 // are separate so the wind can pluck them one by one.
 function cutPieces(sheet, placed, ratio) {
   const pieces = []
@@ -258,7 +349,7 @@ function cutPieces(sheet, placed, ratio) {
     const kinds = [...new Set(inLayer.map((branch) => branch.kind))]
     const parts = kinds.flatMap((kind) => branches[kind].parts)
     const density = Math.min(1, Math.max(...inLayer.map((branch) => branch.size)) * ratio * SHARPNESS)
-    const pictures = colour(sheet, parts, density, GREEN, layer.color)
+    const pictures = colour(sheet, parts, density, GREEN, GOLD)
     for (const branch of inLayer) {
       const { kind, matrix, toScreen, size } = branch
       for (const part of branches[kind].parts) {
@@ -320,9 +411,6 @@ function boundsOf({ x, y, matrix, box }) {
   return [Math.floor(x - halfWidth), Math.floor(y - halfHeight), Math.ceil(x + halfWidth), Math.ceil(y + halfHeight)]
 }
 
-const easeOut = (t) => 1 - (1 - t) ** 2
-const easeInOut = (t) => t * t * (3 - 2 * t)
-
 // The stem of a branch, uncovered from its cut end to its tips
 function createStem(branch, piece, ratio, brush) {
   const [left, top, right, bottom] = boundsOf(piece)
@@ -347,11 +435,13 @@ function createStem(branch, piece, ratio, brush) {
   }
   dabs.sort((a, b) => a.time - b.time)
   let next = 0
+  let highest = bottom - top // how far up it has grown
 
   return function draw(context, time) {
     const before = next
     for (; next < dabs.length && dabs[next].time <= time; next++) {
       const { x, y } = dabs[next]
+      highest = Math.min(highest, y - radius)
       grown.drawImage(brush, x - radius, y - radius, radius * 2, radius * 2)
     }
     if (!next) return
@@ -363,14 +453,39 @@ function createStem(branch, piece, ratio, brush) {
       shown.globalCompositeOperation = 'source-in'
       shown.drawImage(picture.canvas, 0, 0)
     }
-    context.drawImage((done ? picture : shown).canvas, left, top, right - left, bottom - top)
+    const { canvas } = done ? picture : shown
+    if (!branch.pose.sway) context.drawImage(canvas, left, top, right - left, bottom - top)
+    else drawBent(context, canvas)
+  }
+
+  // Leans each strip of the picture over as far as the stem bends there
+  function drawBent(context, canvas) {
+    const { across, bentBy } = branch.pose
+    const { width, height } = canvas
+    const grownFrom = Math.max(0, Math.floor(highest * ratio))
+    const strips = Math.ceil((height - grownFrom) / ratio / STRIP)
+    for (let i = 0; i < strips; i++) {
+      const from = Math.round(lerp(grownFrom, height, i / strips))
+      const to = Math.round(lerp(grownFrom, height, (i + 1) / strips))
+      const above = top + from / ratio
+      const below = top + to / ratio
+      const bent = bentBy(branch.y - above)
+      const lean = (bentBy(branch.y - below) - bent) / (below - above)
+      const shift = bent - lean * above
+      const rows = Math.min(height, to + 1) - from // a row extra, so no gaps show
+      context.save()
+      context.transform(1, 0, across[0] * lean, 1 + across[1] * lean, across[0] * shift, across[1] * shift)
+      context.drawImage(canvas, 0, from, width, rows, left, above, width / ratio, rows / ratio)
+      context.restore()
+    }
   }
 }
 
 // One growing branch. Its shoot gets longer and bigger and straightens up. Each leaf comes
 // out when the shoot gets to it, folded along it, then swings out, lengthens and widens.
+// Leaves bob a little behind the swaying of the shoot.
 function createSprig(branch, pieces, ratio, brush) {
-  const { x, y, start, time: shootTime, openTime, bend } = branch
+  const { x, y, start, time: shootTime, openTime } = branch
   const parts = [...pieces].reverse().map((piece) => {
     if (!piece.leaf) return { drawStem: createStem(branch, piece, ratio, brush) }
     const { angle, when } = piece.leaf
@@ -381,14 +496,12 @@ function createSprig(branch, pieces, ratio, brush) {
       folded: Math.max(-1.1, Math.min(1.1, turn * 0.75)),
     }
   })
-  const grownUp = Math.max(...parts.map(({ opens = 0 }) => opens)) + openTime
 
   return function draw(context, time) {
     if (time < start) return
-    const young = 1 - easeOut(clamp01((time - start) / (grownUp - start)))
-    const size = lerp(1, YOUNG, young)
-    context.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio)
-    context.rotate(bend * young)
+    const { rootX, rootY, size, turn, across, bentBy, tiltAt, swayAt } = branch.pose
+    context.setTransform(ratio, 0, 0, ratio, rootX * ratio, rootY * ratio)
+    context.rotate(turn)
     context.scale(size, size)
     context.translate(-x, -y)
 
@@ -399,11 +512,13 @@ function createSprig(branch, pieces, ratio, brush) {
       }
       const open = clamp01((time - opens) / openTime)
       if (!open) continue
-      const { baseX, baseY, angle } = piece.leaf
+      const { baseX, baseY, angle, when } = piece.leaf
       const length = lerp(easeOut(open), easeInOut(open), 0.5)
+      const bent = bentBy(y - baseY)
+      const bob = tiltAt(y - baseY) + LEAF_SWAY * swayAt(time - 0.25 - when * 0.4)
       context.save()
-      context.translate(baseX, baseY)
-      context.rotate(angle + folded * (1 - easeInOut(open)))
+      context.translate(baseX + across[0] * bent, baseY + across[1] * bent)
+      context.rotate(angle + bob + folded * (1 - easeInOut(open)))
       context.scale(length, length * lerp(0.36, 1, easeInOut(open)))
       context.rotate(-angle)
       context.translate(piece.x - baseX, piece.y - baseY)
@@ -417,6 +532,7 @@ function createSprig(branch, pieces, ratio, brush) {
 export function createLeafRain(canvas, logo, sheet) {
   const context = canvas.getContext('2d')
   const brush = createBrush()
+  let placed = [] // front to back
   let sprigs = [] // back to front
   let pieces = []
   let drawn // the time of the last frame
@@ -436,7 +552,7 @@ export function createLeafRain(canvas, logo, sheet) {
       logo: { left: mark.left - box.left, right: mark.right - box.left, top: mark.top - box.top, bottom },
       tipY: lerp(bottom, box.height, 0.5),
     }
-    const placed = sheet ? growBranches(area) : []
+    placed = sheet ? growBranches(area) : []
     pieces = cutPieces(sheet, placed, ratio)
     sprigs = placed
       .map((branch) => createSprig(branch, pieces.filter((piece) => piece.branch === branch), ratio, brush))
@@ -449,6 +565,7 @@ export function createLeafRain(canvas, logo, sheet) {
     drawn = time
     context.setTransform(1, 0, 0, 1, 0, 0)
     context.clearRect(0, 0, canvas.width, canvas.height)
+    for (const branch of placed) branch.pose = poseAt(branch, time)
     for (const drawSprig of sprigs) drawSprig(context, time)
   }
 
