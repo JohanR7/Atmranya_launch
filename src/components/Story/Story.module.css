@@ -29,11 +29,11 @@
 }
 
 .eyebrow {
+  margin-bottom: -8px; /* sits close to the title, as one heading */
   color: var(--terracotta);
   font-weight: var(--weight-subhead);
-  font-size: 0.85rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: clamp(1.6rem, 2.7vw, 2.1rem);
+  line-height: 1.15;
 }
 
 .title {

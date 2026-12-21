@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { scrollToSection } from '../../lib/scroll'
 import { LEAVES, NAME, POT_AND_STEM } from '../Preloader/logoPaths'
-import Seal from './Seal'
 import styles from './Nav.module.css'
 
 // The secondary logo: the mark with the name beside it. Built from the primary logo's paths,
@@ -14,7 +13,6 @@ const SCROLLED_AT = 40 // px down the page before the bar turns green
 // Fixed navbar, styled as in the WesternGhats store: see-through at the top of the page, then
 // dark green once it has scrolled a little. The logo glides back to the top.
 export default function Nav() {
-  const dockRef = useRef(null)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -30,28 +28,24 @@ export default function Nav() {
   }
 
   return (
-    <>
-      <header className={`${styles.nav} ${scrolled ? styles.scrolled : ''}`}>
-        <div className={styles.inner}>
-          <a className={styles.brand} href="#top" onClick={toTop} aria-label="Atmranya, back to top">
-            <svg viewBox={VIEW_BOX} aria-hidden="true">
-              <g className={styles.mark}>
-                <path d={POT_AND_STEM} />
-                {LEAVES.map(({ d, base }) => (
-                  <path key={base} d={d} />
-                ))}
-              </g>
-              <g className={styles.name} transform={NAME_SHIFT}>
-                {NAME.map((d, i) => (
-                  <path key={i} d={d} />
-                ))}
-              </g>
-            </svg>
-          </a>
-        </div>
-        <div className={styles.dock} ref={dockRef} />
-      </header>
-      <Seal dockRef={dockRef} />
-    </>
+    <header className={`${styles.nav} ${scrolled ? styles.scrolled : ''}`}>
+      <div className={styles.inner}>
+        <a className={styles.brand} href="#top" onClick={toTop} aria-label="Atmranya, back to top">
+          <svg viewBox={VIEW_BOX} aria-hidden="true">
+            <g className={styles.mark}>
+              <path d={POT_AND_STEM} />
+              {LEAVES.map(({ d, base }) => (
+                <path key={base} d={d} />
+              ))}
+            </g>
+            <g className={styles.name} transform={NAME_SHIFT}>
+              {NAME.map((d, i) => (
+                <path key={i} d={d} />
+              ))}
+            </g>
+          </svg>
+        </a>
+      </div>
+    </header>
   )
 }

@@ -1,0 +1,36 @@
+/* Starts in the colour of the mist over the opening picture and clears to the page's cream */
+.statement {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(20px, 3vh, 32px);
+  min-height: 72svh;
+  padding: clamp(72px, 12vh, 140px) var(--page-padding);
+  background: linear-gradient(var(--cream-heavy), var(--cream));
+  text-align: center;
+}
+
+.line {
+  color: var(--rainforest);
+  font-weight: var(--weight-header);
+  font-size: clamp(2.6rem, 6.2vw, 5.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.part {
+  display: block;
+  text-wrap: balance;
+}
+
+.word {
+  display: inline-block;
+}
+
+.about {
+  max-width: 32rem;
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  line-height: 1.6;
+  text-wrap: balance;
+}

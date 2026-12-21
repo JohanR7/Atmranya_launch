@@ -1,0 +1,91 @@
+.footer {
+  overflow: hidden;
+  background: var(--forest);
+  color: var(--cream);
+}
+
+/* Narrow screens show the middle, so the hills keep their shape */
+.hills {
+  width: max(100%, 900px);
+  max-width: none;
+  margin-inline: calc(50% - max(50%, 450px));
+  background: var(--cream); /* the page above them */
+}
+
+.far {
+  fill: var(--rainforest);
+}
+
+.near {
+  fill: var(--forest);
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 36px clamp(36px, 7vw, 96px);
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding: clamp(36px, 6vh, 64px) var(--page-padding) 28px;
+}
+
+.tagline {
+  font-weight: var(--weight-header);
+  font-size: clamp(2.75rem, 6.4vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.group h2 {
+  margin-bottom: 10px;
+  color: var(--turmeric);
+  font-weight: var(--weight-subhead);
+  font-size: 1rem;
+}
+
+.group ul {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+}
+
+.footer a {
+  display: inline-block;
+  padding-block: 4px;
+  color: inherit;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.footer a:hover {
+  text-decoration-color: var(--turmeric);
+}
+
+.footer a:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--turmeric);
+  outline-offset: 4px;
+}
+
+.base {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid rgb(245 240 230 / 18%);
+  font-size: 0.9rem;
+}
+
+@media (min-width: 860px) {
+  .inner {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .base {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+  }
+}

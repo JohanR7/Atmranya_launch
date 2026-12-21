@@ -22,7 +22,12 @@ export default function Mist({ bed, imageAspect }) {
     let visible = false
     let running = false
 
-    const tick = (time) => mist.render(time)
+    const render = (time) => {
+      const { top, height } = holder.getBoundingClientRect()
+      mist.render(time, Math.min(1, Math.max(0, -top / height)))
+    }
+    const tick = (time) => render(time)
+    const stillFrame = () => mist && visible && render(STILL_TIME)
     // Only while it can be seen.
     const update = () => {
       const run = Boolean(mist) && visible && !still
@@ -35,10 +40,12 @@ export default function Mist({ bed, imageAspect }) {
       update()
     })
     seen.observe(holder)
+    // Kept still, it only follows the scrolling
+    if (still) window.addEventListener('scroll', stillFrame, { passive: true })
     const sized = new ResizeObserver(() => {
       if (!mist) return
       mist.resize()
-      mist.render(still ? STILL_TIME : gsap.ticker.time)
+      render(still ? STILL_TIME : gsap.ticker.time)
     })
 
     import('./mistScene')
@@ -55,6 +62,7 @@ export default function Mist({ bed, imageAspect }) {
       cancelled = true
       seen.disconnect()
       sized.disconnect()
+      window.removeEventListener('scroll', stillFrame)
       if (running) gsap.ticker.remove(tick)
       mist?.dispose()
       canvas.remove()

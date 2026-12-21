@@ -11,6 +11,8 @@ import { getGust, introPending } from '../../lib/intro'
 // valleys. The billows on the faces are the same ones the gust brings in (below), still
 // drifting on the last of the wind.
 //
+// As the picture scrolls away the mist rises over it from below, into the next section.
+//
 // When the preloader's wind sweeps the green away, there is mist behind it. Its front trails
 // the leaves and clears from right to left, so the landscape comes out of the mist.
 
@@ -24,6 +26,7 @@ const WIND = (25 * Math.PI) / 180 // the same angle the preloader's wind blows a
 const VALLEY = 0.85
 const HAZE = 0.45
 const FACES = 0.85
+const RISE = 0.85 // how high the mist gets as the picture scrolls away, as a share of its height
 const DRIFT = 0.035 // how fast the billows on the faces drift left once the gust is over
 
 const vertexShader = /* glsl */ `
@@ -44,6 +47,7 @@ const fragmentShader = /* glsl */ `
   uniform float uFaces;
   uniform float uGust;       // 0 to 1, how much of the gust's bank is left
   uniform float uReach;      // how far behind its front the bank thins out, in screen widths
+  uniform float uRise;       // height of the bank that rises from the foot of the picture
   uniform vec2 uFlow;        // how far the wind has carried the billows
   uniform float uEdge[${EDGE_ROWS}];
   varying vec2 vUv;
@@ -107,6 +111,13 @@ const fragmentShader = /* glsl */ `
 
     // The paper colour, so the mist reads as part of the drawing. Premultiplied.
     float a = min(mist, 0.94);
+
+    // Solid at the very foot, where the page's own paper goes on from it
+    if (uRise > 0.001) {
+      float up = vUv.y / uRise;
+      up += (0.5 - billow) * 1.3 * smoothstep(0.0, 0.4, up);
+      a = 1.0 - (1.0 - a) * smoothstep(0.1, 1.0, up);
+    }
     gl_FragColor = vec4(vec3(0.918, 0.875, 0.784) * a, a);
   }
 `
@@ -131,6 +142,7 @@ export async function createMist(canvas, { bed, imageAspect }) {
     uFaces: { value: FACES },
     uGust: { value: 0 },
     uReach: { value: 0.3 },
+    uRise: { value: 0 },
     uFlow: { value: [0, 0] },
     uEdge: { value: new Float32Array(EDGE_ROWS) },
   }
@@ -162,9 +174,11 @@ export async function createMist(canvas, { bed, imageAspect }) {
     return carried
   }
 
-  // `time` is in seconds, on GSAP's clock.
-  function render(time) {
+  // `time` is in seconds, on GSAP's clock. `scrolled` is how much of the picture has gone off
+  // the top of the screen, from 0 to 1: the mist rises over the rest of it.
+  function render(time, scrolled) {
     uniforms.uTime.value = time
+    uniforms.uRise.value = RISE * Math.min(1, scrolled / 0.7)
     const gust = getGust()
     let carried = 0
     if (gust) carried = blow(time - gust.startedAt, gust.edgeX)
