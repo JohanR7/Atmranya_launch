@@ -16,9 +16,9 @@
   height: 100%;
 }
 
-/* Same size and place as the logo in the opening scene */
+/* In the middle of the screen */
 .logo {
-  width: var(--logo-width);
+  width: min(68vw, 374px);
   margin-inline: auto;
   position: relative;
   top: 50svh;
